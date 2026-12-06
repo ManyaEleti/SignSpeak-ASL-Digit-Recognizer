@@ -128,4 +128,4 @@ No monitor or X11 needed — works headlessly over SSH.
 ## Author
 
 **Lakshmi Manya Eleti** — M.S. Data Science, UMBC  
-[GitHub](https://github.com/ManyaEleti) · [LinkedIn](https://linkedin.com/in/lakshmi-manya-eleti-116142241)
+[GitHub](https://github.com/ManyaEleti)
