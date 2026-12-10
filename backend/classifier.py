@@ -130,6 +130,7 @@ class DwellBuffer:
         self._votes: list = []
         self._dwell_digit: int = -1
         self._dwell_count: int = 0
+        self._locked: bool = False
 
     def update(self, digit: int) -> int:
         """
@@ -149,16 +150,19 @@ class DwellBuffer:
         if voted == -1:
             self._dwell_digit = -1
             self._dwell_count = 0
+            self._locked = False
             return -1
 
-        if voted == self._dwell_digit:
-            self._dwell_count += 1
-        else:
+        if voted != self._dwell_digit:
             self._dwell_digit = voted
             self._dwell_count = 1
+            self._locked = False
+        elif not self._locked:
+            self._dwell_count += 1
 
-        if self._dwell_count == self.dwell_frames:
-            self._dwell_count = 0  # reset so it won't re-fire until hand moves
+        # Fire once per hold; the sign must change (or the hand leave) to re-arm.
+        if not self._locked and self._dwell_count >= self.dwell_frames:
+            self._locked = True
             return voted
 
         return -1
@@ -167,3 +171,4 @@ class DwellBuffer:
         self._votes.clear()
         self._dwell_digit = -1
         self._dwell_count = 0
+        self._locked = False

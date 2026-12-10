@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignSpeak</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #1a212b; --line: #2a3441;
+    --text: #e6edf3; --muted: #8b98a5;
+    --accent: #3fb68b; --warn: #e5a13b; --bad: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header { max-width: 1100px; margin: 0 auto 16px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  main {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px;
+  }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .panel h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  #feed { width: 100%; display: block; border-radius: 6px; background: #000; aspect-ratio: 4 / 3; object-fit: contain; }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  #digit { font-size: 96px; line-height: 1; font-weight: 700; text-align: center; padding: 8px 0 4px; }
+  #digit.none { color: var(--muted); }
+  .bar { height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  #fill { height: 100%; width: 0; background: var(--accent); transition: width .15s, background .15s; }
+  .row { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  #typed {
+    min-height: 56px; font-size: 32px; font-weight: 600; letter-spacing: .12em;
+    word-break: break-all; font-variant-numeric: tabular-nums;
+  }
+  #typed.empty { color: var(--muted); font-size: 16px; letter-spacing: 0; font-weight: 400; }
+  button {
+    margin-top: 10px; width: 100%; padding: 10px; font-size: 15px; cursor: pointer;
+    background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  }
+  button:hover { border-color: var(--accent); }
+  #conn { font-size: 12px; color: var(--muted); margin-left: auto; }
+  #conn.off { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>SignSpeak</h1>
+  <span class="sub">ASL digit recognizer &middot; NVIDIA Jetson Orin</span>
+  <span id="conn">connecting&hellip;</span>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Live feed</h2>
+    <img id="feed" src="/video_feed" alt="Live camera feed with hand skeleton">
+  </section>
+
+  <div class="side">
+    <section class="panel">
+      <h2>Current digit</h2>
+      <div id="digit" class="none">&ndash;</div>
+      <div class="bar"><div id="fill"></div></div>
+      <div class="row"><span id="hand">No hand</span><span><span id="conf">0</span>% confidence</span></div>
+    </section>
+
+    <section class="panel">
+      <h2>Typed string</h2>
+      <div id="typed" class="empty">Hold a sign for 0.5 s to enter a digit</div>
+      <button id="clear" type="button">Clear</button>
+    </section>
+
+    <section class="panel">
+      <h2>Performance</h2>
+      <div class="row" style="margin-top:0"><span>Frames per second</span><span id="fps">0</span></div>
+    </section>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const LOW_CONF = 0.70;   // matches the classifier's rejection threshold
+
+  async function poll() {
+    try {
+      const r = await fetch("/status", { cache: "no-store" });
+      const s = await r.json();
+
+      const hasDigit = s.digit >= 0;
+      $("digit").textContent = hasDigit ? s.digit : "–";
+      $("digit").className = hasDigit ? "" : "none";
+
+      const pct = Math.round(s.confidence * 100);
+      $("conf").textContent = pct;
+      $("fill").style.width = pct + "%";
+      $("fill").style.background = s.confidence >= LOW_CONF ? "var(--accent)" : "var(--warn)";
+      $("hand").textContent = s.landmarks_detected ? "Hand detected" : "No hand";
+
+      const typed = $("typed");
+      if (s.typed_string) { typed.textContent = s.typed_string; typed.className = ""; }
+      else { typed.textContent = "Hold a sign for 0.5 s to enter a digit"; typed.className = "empty"; }
+
+      $("fps").textContent = s.fps;
+      $("conn").textContent = "live";
+      $("conn").className = "";
+    } catch (e) {
+      $("conn").textContent = "disconnected";
+      $("conn").className = "off";
+    }
+  }
+
+  $("clear").addEventListener("click", async () => {
+    try { await fetch("/clear", { method: "POST" }); } catch (e) {}
+    poll();
+  });
+
+  setInterval(poll, 200);
+  poll();
+</script>
+</body>
+</html>
