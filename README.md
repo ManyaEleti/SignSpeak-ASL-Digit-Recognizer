@@ -6,9 +6,13 @@ SignSpeak recognizes hand signs for the digits 0–9 from a live USB webcam, ent
 
 ## Screenshots
 
-| Idle (no hand) | Digit recognized |
+| Idle (no hand) | Digit 5 |
 |---|---|
 | ![No hand](screenshots/01_no_hand.jpg) | ![Digit 5](screenshots/02_digit_5_dashboard.jpg) |
+
+| Digit 2 | Digit 1 |
+|---|---|
+| ![Digit 2](screenshots/03_digit_2_dashboard.jpg) | ![Digit 1](screenshots/04_digit_1_dashboard.jpg) |
 
 ## How it works
 
